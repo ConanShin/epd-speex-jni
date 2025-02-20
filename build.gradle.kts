@@ -1,5 +1,6 @@
 plugins {
     id("java")
+    id("application")
 }
 
 group = "org.example"
@@ -21,6 +22,9 @@ sourceSets {
         java {
             srcDirs("src/main/java")
         }
+        resources {
+            srcDirs("src/jniLibs")
+        }
     }
 }
 
@@ -28,6 +32,7 @@ tasks.register<Copy>("copyJniLibs") {
     from("src/main/jniLibs")
     into("${buildDir}/libs/jni")
     include("**/*.so")
+    include("**/*.dylib")
 }
 
 tasks.named("processResources") {
@@ -36,6 +41,7 @@ tasks.named("processResources") {
 
 tasks.withType<JavaExec> {
     systemProperty("java.library.path", "${buildDir}/libs/jni")
+    jvmArgs = listOf("-Djava.library.path=${buildDir}/libs/jni")
 }
 
 tasks.test {

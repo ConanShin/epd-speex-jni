@@ -1,11 +1,12 @@
 package com.sktelecom.tyche;
 
-public class libEpdApiJava {
+public class LibEpdApiJava {
     static {
-        String currentDirectory = System.getProperty("user.dir");
-        String jniLibraryRelativePath = "/build/libs/jni/";
-        String architecture =  System.getProperty("os.arch");
-        String libraryName = System.mapLibraryName("TycheEpdJNI").replace("dylib", "so"); // macOS = dylib, linux = so
-        System.load(currentDirectory + jniLibraryRelativePath + architecture + "/" + libraryName);
+        String libPath = System.getProperty("user.dir") + "/build/libs/jni/" + System.getProperty("os.arch") + "/" + System.mapLibraryName("TycheEpdJNI");
+        System.load(libPath.replace("dylib", "so"));
+//        System.loadLibrary("TycheEpdJNI");
+//        System.load("/Users/sum/workspace/02.AUTO/epd-test/build/libs/jni/x86/libTycheEpdJNI.so");
     }
+
+    public native int epdJNIClientGetVersion();
 }
