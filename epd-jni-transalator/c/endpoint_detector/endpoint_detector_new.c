@@ -1,114 +1,233 @@
-#include <jni.h>
+#include <errno.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+
 #include "com_sktelecom_ap_epdjavawrapper_EndpointDetector.h"
-#include "endpoint_detector.h"
+#include "../tyche/include/libEpdApi.h"
 
-// Java ↔ C 타입 변환 핸들러
-static EpdParam convert_java_param(JNIEnv *env, jobject jparam) {
-    jclass paramClass = env->GetObjectClass(jparam);
 
-    EpdParam param = {
-        .sample_rate = env->GetIntField(jparam,
-                          env->GetFieldID(paramClass, "sample_rate", "I")),
-        .max_speech_duration_secs = env->GetIntField(jparam,
-                              env->GetFieldID(paramClass, "max_speech_duration_secs", "I")),
-        .time_out_secs = env->GetIntField(jparam,
-                           env->GetFieldID(paramClass, "time_out_secs", "I")),
-        .pause_length_msecs = env->GetIntField(jparam,
-                             env->GetFieldID(paramClass, "pause_length_msecs", "I")),
-        .input_type = (epd_data_type)env->GetIntField(jparam,
-                           env->GetFieldID(paramClass, "input_type", "I")),
-        .output_type = (epd_data_type)env->GetIntField(jparam,
-                            env->GetFieldID(paramClass, "output_type", "I"))
-    };
-    return param;
+EpdParam convertJavaEpdParamToCpp(JNIEnv *env, jobject jParam) {
+    EpdParam cppParam = {0}; // 초기화
+
+    if (env == NULL || jParam == NULL) {
+        return cppParam;
+    }
+
+    jclass paramClass = (*env)->GetObjectClass(env, jParam);
+    if (paramClass == NULL) {
+        return cppParam;
+    }
+
+    // 필드 ID 획득 및 검증
+    jfieldID fidSampleRate = (*env)->GetFieldID(env, paramClass, "sample_rate", "I");
+    jfieldID fidMaxSpeechDuration = (*env)->GetFieldID(env, paramClass, "max_speech_duration_secs", "I");
+    jfieldID fidTimeOut = (*env)->GetFieldID(env, paramClass, "time_out_secs", "I");
+    jfieldID fidPauseLength = (*env)->GetFieldID(env, paramClass, "pause_length_msecs", "I");
+    jmethodID midInputType = (*env)->GetMethodID(env, paramClass, "input_type", "()Lcom/sktelecom/ap/epdjavawrapper/EndpointDetector$EpdDataType;");
+    jmethodID midOutputType = (*env)->GetMethodID(env, paramClass, "output_type", "()Lcom/sktelecom/ap/epdjavawrapper/EndpointDetector$EpdDataType;");
+
+    if (!fidSampleRate || !fidMaxSpeechDuration || !fidTimeOut || !fidPauseLength || !midInputType || !midOutputType) {
+        fprintf(stderr, "Failed to get field IDs\n");
+        return cppParam;
+    }
+
+    // 정수 필드 추출
+    cppParam.sample_rate = (*env)->GetIntField(env, jParam, fidSampleRate);
+    cppParam.max_speech_duration_secs = (*env)->GetIntField(env, jParam, fidMaxSpeechDuration);
+    cppParam.time_out_secs = (*env)->GetIntField(env, jParam, fidTimeOut);
+    cppParam.pause_length_msecs = (*env)->GetIntField(env, jParam, fidPauseLength);
+
+    // EpdDataType enum 필드 추출
+    jobject inputTypeObj = (*env)->CallObjectMethod(env, jParam, midInputType);
+    jobject outputTypeObj = (*env)->CallObjectMethod(env, jParam, midOutputType);
+
+    if (inputTypeObj == NULL || outputTypeObj == NULL) {
+        fprintf(stderr, "Failed to get EpdDataType objects\n");
+        return cppParam;
+    }
+
+    jclass enumClass = (*env)->FindClass(env, "Lcom/sktelecom/ap/epdjavawrapper/EndpointDetector$EpdDataType;");
+    if (enumClass == NULL) {
+        fprintf(stderr, "Failed to find EpdDataType class\n");
+        return cppParam;
+    }
+
+    jmethodID ordinalMethod = (*env)->GetMethodID(env, enumClass, "ordinal", "()I");
+    if (ordinalMethod == NULL) {
+        fprintf(stderr, "Failed to get ordinal method ID\n");
+        return cppParam;
+    }
+
+    int inputTypeOrdinal = (*env)->CallIntMethod(env, inputTypeObj, ordinalMethod);
+    int outputTypeOrdinal = (*env)->CallIntMethod(env, outputTypeObj, ordinalMethod);
+
+    // Java enum ordinal을 C++ enum 값으로 변환 (switch 문은 그대로 유지)
+    // ...
+
+    return cppParam;
 }
 
-JNIEXPORT jlong JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1start(
-    JNIEnv *env, jobject obj, jstring jmodel_file, jobject jparam) {
 
-    const char *model_file = env->GetStringUTFChars(jmodel_file, 0);
-    EpdParam param = convert_java_param(env, jparam);
-
-    long handle = epd_client_start(model_file, param);
-
-    env->ReleaseStringUTFChars(jmodel_file, model_file);
-    return handle;
+jobject Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_getEpdStatusEnum(JNIEnv *env, jint status)
+{
+    jclass enumClass = (*env)->FindClass(env, "com/sktelecom/ap/epdjavawrapper/EndpointDetector$EpdStatus");
+    if (enumClass == NULL) {
+        return NULL; // Class not found
+    }
+    jmethodID valueOfMethod = (*env)->GetStaticMethodID(env, enumClass, "valueOf", "(Ljava/lang/String;)Lcom/sktelecom/ap/epdjavawrapper/EndpointDetector$EpdStatus;");
+    if (valueOfMethod == NULL) {
+        return NULL; // Method not found
+    }
+    return (*env)->CallStaticObjectMethod(env, enumClass, valueOfMethod, (jint)status);
 }
 
-JNIEXPORT jint JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1release(
-    JNIEnv *env, jobject obj, jlong handle) {
-    return epd_client_release(handle);
+/*
+ * Class:     com_sktelecom_ap_epdjavawrapper_EndpointDetector
+ * Method:    epd_client_start
+ * Signature: ([CLcom/sktelecom/ap/epdjavawrapper/EndpointDetector/EpdParam;)J
+ */
+JNIEXPORT jlong JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1start
+  (JNIEnv *env, jobject object, jstring jModelFile, jobject jParam) {
+    if (jModelFile == NULL) {
+        // Java에서 예외를 던집니다.
+        (*env)->ThrowNew(env, (*env)->FindClass(env, "java/lang/IllegalArgumentException"), "Model file is null");
+        return -1;
+    }
+
+    const char *model_file = NULL;
+    EpdParam param;
+    void *epd_handle = NULL;
+
+    // jModelFile이 null이 아닌 경우에만 GetStringUTFChars를 호출합니다.
+    model_file = (*env)->GetStringUTFChars(env, jModelFile, NULL);
+    if (model_file == NULL) {
+        (*env)->ThrowNew(env, (*env)->FindClass(env, "java/lang/OutOfMemoryError"), "Failed to get model file string");
+        return -1;
+    }
+    // Java 객체를 C 구조체로 변환
+    param = convertJavaEpdParamToCpp(env, jParam);
+    if ((*env)->ExceptionCheck(env)) {
+        // 예외가 발생했다면 여기서 처리합니다.
+        (*env)->ReleaseStringUTFChars(env, jModelFile, model_file);
+        return -1;
+    }
+
+    epdClientSetDebugOutput(0);
+
+    struct stat stat_buf;
+    if (stat(model_file, &stat_buf) < 0) {
+        fprintf(stderr, "errno[%d]: %s (%s)\n", errno, strerror(errno), model_file);
+        (*env)->ReleaseStringUTFChars(env, jModelFile, model_file);
+        (*env)->ThrowNew(env, (*env)->FindClass(env, "java/io/FileNotFoundException"), "Model file not found");
+        return -1;
+    }
+
+    epd_handle = epdClientChannelSTART(model_file, param.sample_rate,
+                       param.input_type, param.output_type,
+                       1, param.max_speech_duration_secs,
+                       param.time_out_secs,
+                       param.pause_length_msecs);
+
+    (*env)->ReleaseStringUTFChars(env, jModelFile, model_file);
+
+    if (epd_handle == NULL) {
+        (*env)->ThrowNew(env, (*env)->FindClass(env, "java/lang/RuntimeException"), "Failed to start EPD client");
+        return -1;
+    }
+
+    return (jlong)epd_handle;
 }
 
-JNIEXPORT jobject JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1run(
-    JNIEnv *env, jobject obj, jlong handle, jbyteArray jdata, jint jsize) {
+/*
+ * Class:     com_sktelecom_ap_epdjavawrapper_EndpointDetector
+ * Method:    epd_client_release
+ * Signature: (J)I
+ */
+JNIEXPORT jint JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1release
+  (JNIEnv *env, jobject obj, jlong handle) {
+    void *epd_handle = (void *)handle;
+    if (epd_handle == NULL)
+        return -1;
 
-    jbyte *data = env->GetByteArrayElements(jdata, 0);
-    EpdStatus status = epd_client_run(handle, (char *)data, jsize);
-    env->ReleaseByteArrayElements(jdata, data, 0);
-
-    // EpdStatus enum 매핑
-    jclass statusClass = env->FindClass("com/sktelecom/ap/epdjavawrapper/EndpointDetector$EpdStatus");
-    jmethodID valueOf = env->GetStaticMethodID(statusClass, "valueOf", "(I)Lcom/sktelecom/ap/epdjavawrapper/EndpointDetector$EpdStatus;");
-    return env->CallStaticObjectMethod(statusClass, valueOf, (jint)status);
+    return epdClientChannelRELEASE(epd_handle);
 }
 
-JNIEXPORT void JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1set_1log(
-    JNIEnv *env, jobject obj, jboolean enable) {
-    epd_client_set_log(enable ? 1 : 0);
+/*
+ * Class:     com_sktelecom_ap_epdjavawrapper_EndpointDetector
+ * Method:    epd_client_run
+ * Signature: (J[BI)Lcom/sktelecom/ap/epdjavawrapper/EndpointDetector/EpdStatus;
+ */
+JNIEXPORT jint JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1run
+  (JNIEnv *env, jobject obj, jlong handle, jbyteArray data, jint size)
+{
+    void *epd_handle = (void *)handle;
+    if (epd_handle == NULL) {
+        return -1;
+    }
+    jbyte *buffer = (*env)->GetByteArrayElements(env, data, NULL);
+    int result = epdClientChannelRUN(epd_handle, (short *)buffer, size, 0);
+    (*env)->ReleaseByteArrayElements(env, data, buffer, JNI_ABORT);
+    return result;
+}
+/*
+ * Class:     com_sktelecom_ap_epdjavawrapper_EndpointDetector
+ * Method:    epd_client_set_log
+ * Signature: (Z)V
+ */
+JNIEXPORT void JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1set_1log
+  (JNIEnv *env, jobject obj, jboolean enable) {
+  epdClientSetDebugOutput(enable);
 }
 
-JNIEXPORT jint JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1get_1output_1size(
-    JNIEnv *env, jobject obj, jlong handle) {
-    return epd_client_get_output_size(handle);
+/*
+ * Class:     com_sktelecom_ap_epdjavawrapper_EndpointDetector
+ * Method:    epd_client_get_output_size
+ * Signature: (J)I
+ */
+JNIEXPORT jint JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1get_1output_1size
+  (JNIEnv *env, jobject obj, jlong handle)
+{
+    void *epd_handle = (void *)handle;
+    if (epd_handle == NULL)
+        return -1;
+
+    return (jint)epdClientChannelGetOutputDataSize(epd_handle);
 }
 
-JNIEXPORT jbyteArray JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1get_1output(
-    JNIEnv *env, jobject obj, jlong handle, jint jbuffer_size) {
+/*
+ * Class:     com_sktelecom_ap_epdjavawrapper_EndpointDetector
+ * Method:    epd_client_get_output
+ * Signature: (JI)[B
+ */
+JNIEXPORT jbyteArray JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1get_1output
+  (JNIEnv *env, jobject obj, jlong handle, jint buffer_size)
+{
+    void *epd_handle = (void *)handle;
+    if (epd_handle == NULL)
+        return NULL;
 
-    int buffer_size = (int)jbuffer_size;
-    char *buffer = (char *)malloc(buffer_size);
-    int ret = epd_client_get_output(handle, buffer, buffer_size);
+    // 버퍼 할당
+    char *buffer = (char *)malloc(buffer_size * sizeof(char));
 
-    jbyteArray result = env->NewByteArray(ret);
-    env->SetByteArrayRegion(result, 0, ret, (jbyte *)buffer);
+    // 데이터 가져오기
+    int result = epdClientChannelGetOutputData(epd_handle, buffer, buffer_size);
+
+    if (result < 0) {
+        free(buffer);
+        return NULL;
+    }
+
+    // Java byte 배열 생성
+    jbyteArray javaBuffer = (*env)->NewByteArray(env, result);
+    if (javaBuffer == NULL) {
+        free(buffer);
+        return NULL;
+    }
+
+    (*env)->SetByteArrayRegion(env, javaBuffer, 0, result, (jbyte*)buffer);
     free(buffer);
 
-    return result;
-}
-
-JNIEXPORT jint JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1get_1msec_1start_1detect(
-    JNIEnv *env, jobject obj, jlong handle) {
-    return epd_client_get_msec_start_detect(handle);
-}
-
-JNIEXPORT jint JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1get_1msec_1end_1detect(
-    JNIEnv *env, jobject obj, jlong handle) {
-    return epd_client_get_msec_end_detect(handle);
-}
-
-JNIEXPORT jintArray JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1get_1speech_1boundary(
-    JNIEnv *env, jobject obj, jlong handle) {
-
-    int times[2];
-    int ret = epd_client_get_speech_boundary(handle, &times[0], &times[1]);
-
-    jintArray result = env->NewIntArray(2);
-    env->SetIntArrayRegion(result, 0, 2, (jint *)times);
-    return result;
-}
-
-JNIEXPORT jint JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1save_1speech_1data(
-    JNIEnv *env, jobject obj, jlong handle, jstring jpath, jstring jfile) {
-
-    const char *path = env->GetStringUTFChars(jpath, 0);
-    const char *file = env->GetStringUTFChars(jfile, 0);
-
-    int ret = epd_client_save_speech_data(handle, path, file);
-
-    env->ReleaseStringUTFChars(jpath, path);
-    env->ReleaseStringUTFChars(jfile, file);
-    return ret;
+    return javaBuffer;
 }

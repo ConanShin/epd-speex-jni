@@ -15,6 +15,36 @@ extern "C" {
 #define com_sktelecom_ap_epdjavawrapper_EndpointDetector_EPD_CHANNEL 1L
 #undef com_sktelecom_ap_epdjavawrapper_EndpointDetector_EPD_FRAME_SIZE_MSEC
 #define com_sktelecom_ap_epdjavawrapper_EndpointDetector_EPD_FRAME_SIZE_MSEC 10L
+
+enum epd_data_type {
+	EPD_DATA_TYPE_LINEAR_PCM16, /* 16-bit linear PCM, 16bits, 8/16kHz */
+	EPD_DATA_TYPE_LINEAR_PCM8, /* 8-bit linear PCM, 8bits, 8/16kHz */
+	EPD_DATA_TYPE_A_LAW, /* A-law, 8bits, 8/16kHz */
+	EPD_DATA_TYPE_MU_LAW, /* mu-law, 8bits, 8/16kHz */
+	EPD_DATA_TYPE_SPEEX_STREAM, /* speex codec, 8bits, 8/16kHz */
+	EPD_DATA_TYPE_FEAT_STREAM /* speech feature stream, 8bits, 8/16kHz */
+};
+
+typedef struct _epd_param {
+	int sample_rate;
+	int max_speech_duration_secs;
+	int time_out_secs;
+	int pause_length_msecs;
+	enum epd_data_type input_type;
+	enum epd_data_type output_type;
+} EpdParam;
+
+typedef enum _epd_status {
+	EPD_INVALID_HANDLE = -1,
+	EPD_START_DETECTING = 0,
+	EPD_START_DETECTED = 1,
+	EPD_END_DETECTED = 2,
+	EPD_END_DETECTING = 3,
+	EPD_TIMEOUT = 4,
+	EPD_MAXSPEECH = 5,
+	EPD_END_CHECK = 6,
+} EpdStatus;
+
 /*
  * Class:     com_sktelecom_ap_epdjavawrapper_EndpointDetector
  * Method:    epd_client_start
@@ -36,16 +66,8 @@ JNIEXPORT jint JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd
  * Method:    epd_client_run
  * Signature: (J[BI)Lcom/sktelecom/ap/epdjavawrapper/EndpointDetector/EpdStatus;
  */
-JNIEXPORT jobject JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1run
+JNIEXPORT jint JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1run
   (JNIEnv *, jobject, jlong, jbyteArray, jint);
-
-/*
- * Class:     com_sktelecom_ap_epdjavawrapper_EndpointDetector
- * Method:    epd_client_set_log
- * Signature: (Z)V
- */
-JNIEXPORT void JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1set_1log
-  (JNIEnv *, jobject, jboolean);
 
 /*
  * Class:     com_sktelecom_ap_epdjavawrapper_EndpointDetector
@@ -65,35 +87,11 @@ JNIEXPORT jbyteArray JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetect
 
 /*
  * Class:     com_sktelecom_ap_epdjavawrapper_EndpointDetector
- * Method:    epd_client_get_msec_start_detect
- * Signature: (J)I
+ * Method:    epd_client_set_log
+ * Signature: (Z)V
  */
-JNIEXPORT jint JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1get_1msec_1start_1detect
-  (JNIEnv *, jobject, jlong);
-
-/*
- * Class:     com_sktelecom_ap_epdjavawrapper_EndpointDetector
- * Method:    epd_client_get_msec_end_detect
- * Signature: (J)I
- */
-JNIEXPORT jint JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1get_1msec_1end_1detect
-  (JNIEnv *, jobject, jlong);
-
-/*
- * Class:     com_sktelecom_ap_epdjavawrapper_EndpointDetector
- * Method:    epd_client_get_speech_boundary
- * Signature: (J)[I
- */
-JNIEXPORT jintArray JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1get_1speech_1boundary
-  (JNIEnv *, jobject, jlong);
-
-/*
- * Class:     com_sktelecom_ap_epdjavawrapper_EndpointDetector
- * Method:    epd_client_save_speech_data
- * Signature: (JLjava/lang/String;Ljava/lang/String;)I
- */
-JNIEXPORT jint JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1save_1speech_1data
-  (JNIEnv *, jobject, jlong, jstring, jstring);
+JNIEXPORT void JNICALL Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1set_1log
+  (JNIEnv *, jobject, jboolean);
 
 #ifdef __cplusplus
 }

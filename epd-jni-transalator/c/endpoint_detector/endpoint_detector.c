@@ -20,14 +20,15 @@
 #include <sys/stat.h>
 
 #include "endpoint_detector.h"
+#include "com_sktelecom_ap_epdjavawrapper_EndpointDetector.h"
 #include "../tyche/include/libEpdApi.h"
 
-long Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1start(const char *model_file, EpdParam param)
+long Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1start(char *model_file, EpdParam param)
 {
 	struct stat stat_buf;
 
 	epdClientSetDebugOutput(0);
-	model_file = "/Users/sum/workspace/02.AUTO/epd-test/src/main/resources/skt_epd_model.raw";
+	model_file =
 
 	if (!model_file) {
 		fprintf(stderr, "model_file is empty\n");
@@ -39,9 +40,6 @@ long Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1start(co
 			model_file);
 		return -2;
 	}
-
-	if (epd_handle != NULL)
-		epdClientChannelRELEASE(epd_handle);
 
 	void *epd_handle = epdClientChannelSTART(model_file, param.sample_rate,
 					   param.input_type, param.output_type,

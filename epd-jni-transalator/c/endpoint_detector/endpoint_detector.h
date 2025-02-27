@@ -61,15 +61,15 @@ typedef enum _epd_status {
 	EPD_END_CHECK = 6,
 } EpdStatus;
 
-long Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1start(const char *model_file, EpdParam param);  // long 반환
+long Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1start(char *model_file, EpdParam param);  // long 반환
 int Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1release(long handle);
 
 EpdStatus Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1run(long handle, char *data, int size);
+int Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1get_1output_1size(long handle);
+int Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1get_1output(long handle, char *buffer, int buffer_size);
 
 void Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1set_1log(int enable);
 
-int Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1get_1output_1size(long handle);
-int Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1get_1output(long handle, char *buffer, int buffer_size);
 int Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1get_1msec_1start_1detect(long handle);
 int Java_com_sktelecom_ap_epdjavawrapper_EndpointDetector_epd_1client_1get_1msec_1end_1detect(long handle);
 
