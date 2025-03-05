@@ -12,7 +12,7 @@ extern "C" {
  * Method:    getSpeexHander
  * Signature: (I)J
  */
-JNIEXPORT jlong JNICALL Java_com_sktelecom_ap_epdjavawrapper_SpeexEncoder_getSpeexHander
+JNIEXPORT jlong JNICALL Java_com_sktelecom_ap_epdjavawrapper_SpeexEncoder_getSpeexHandler
   (JNIEnv *, jobject, jint);
 
 /*

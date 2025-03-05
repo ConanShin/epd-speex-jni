@@ -9,14 +9,14 @@ public class SpeexEncoder {
         System.load(currentDirectory + jniLibraryRelativePath + architecture + "/" + libraryName);
     }
 
-    public native long getSpeexHander(int sampleRate);
+    public native long getSpeexHandler(int sampleRate);
     public native int releaseSpeexHandler(long speexHandler);
     public native int encode(long speexHandler, byte[] data, int size);
     public native int getEncodedData(long speexHandler, byte[] encodedData, int size);
 
     public static void main(String[] args) {
         SpeexEncoder speexEncoder = new SpeexEncoder();
-        long speexHandler = speexEncoder.getSpeexHander(16000);
+        long speexHandler = speexEncoder.getSpeexHandler(16000);
         System.out.println("SpeexHandler: " + speexHandler);
         byte[] data = new byte[160];
         byte[] encodedData = new byte[160];
