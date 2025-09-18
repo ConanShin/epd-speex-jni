@@ -5,7 +5,7 @@
 #include <sys/stat.h>
 
 #include "com_sktelecom_ap_epdjavawrapper_EndpointDetector.h"
-#include "../tyche/linux/amd64/include/libEpdApi.h"
+#include "../tyche/macOS/include/libEpdApi.h"
 
 
 EpdParam convertJavaEpdParamToCpp(JNIEnv *env, jobject jParam) {

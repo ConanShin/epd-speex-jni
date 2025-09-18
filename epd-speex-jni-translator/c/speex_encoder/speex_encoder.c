@@ -1,5 +1,5 @@
 #include <jni.h>
-#include "../tyche/linux/amd64/include/libSpeexApi.h"
+#include "../tyche/macOS/include/libSpeexApi.h"
 #include "com_sktelecom_ap_epdjavawrapper_SpeexEncoder.h"
 
 JNIEXPORT jlong JNICALL Java_com_sktelecom_ap_epdjavawrapper_SpeexEncoder_getSpeexHandler(

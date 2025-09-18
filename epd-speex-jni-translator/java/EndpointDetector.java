@@ -3,7 +3,7 @@ package com.sktelecom.ap.epdjavawrapper;
 public class EndpointDetector {
     static {
         String currentDirectory = System.getProperty("user.dir");
-        String jniLibraryRelativePath = "/epd-jni-transalator/c/endpoint_detector/";
+        String jniLibraryRelativePath = "/epd-speex-jni-translator/c/endpoint_detector/";
         String architecture =  System.getProperty("os.arch");
         String libraryName = System.mapLibraryName("EndpointDetectorJNI");
         System.load(currentDirectory + jniLibraryRelativePath + architecture + "/" + libraryName);
@@ -93,7 +93,7 @@ public class EndpointDetector {
                 EpdDataType.EPD_DATA_TYPE_LINEAR_PCM16
         );
 
-        String model_file = "/Users/1112846/workspace/3.auto/epd-test/epd-jni-transalator/c/endpoint_detector/skt_epd_model.raw";
+        String model_file = "/Users/1112846/workspace/3.auto/epd-test/epd-speex-jni-translator/c/endpoint_detector/skt_epd_model.raw";
         System.out.println("init handler");
         long handle = detector.epd_client_start(model_file, param);
         System.out.println("Handle: " + handle);
